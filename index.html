@@ -1,0 +1,98 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lighthouse 2027</title>
+<meta name="claude:search" content="Planner 2027 in italiano: giornata, settimana, anno, abitudini e obiettivi. Si personalizzano schede e colori.">
+<style>
+:root{--bg:#e5e5ea;--c:#fff;--t:#2c2c2e;--a:#d70015;--on:#fff;--r:18px;--g:1;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main,nav{max-width:1100px;margin:auto;padding:12px}nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}h1{font-size:30px;font-weight:700;letter-spacing:-.02em;width:100%;margin:0 auto 0 0}h2{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px}
+button,input,select,textarea{font:inherit;color:inherit;background:color-mix(in srgb,var(--t) 7%,transparent);border:0;border-radius:11px;padding:8px 12px;min-height:38px;max-width:100%}
+option{color:#000}button{cursor:pointer;color:var(--a);font-weight:500}input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--a)}input[type=range]{accent-color:var(--a);background:none}button.on{background:var(--a);color:var(--on)}textarea{width:100%;min-height:80px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+section{background:color-mix(in srgb,var(--c) calc(var(--g)*100%),transparent);border-radius:var(--r);padding:14px;min-width:0}
+.row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}.row>span{flex:1}.done{text-decoration:line-through;opacity:.55}
+.ring{width:110px;height:110px;border-radius:50%;margin:auto;display:grid;place-items:center;background:conic-gradient(var(--a) var(--p),#8884 0)}.ring b{background:var(--c);border-radius:50%;width:84px;height:84px;display:grid;place-items:center;font-size:22px}
+.year{display:grid;grid-template-columns:repeat(auto-fill,14px);gap:3px}.year i{height:14px;border-radius:3px;background:#8883}
+</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lighthouse"><meta name="theme-color" content="#e5e5ea">
+</head><body><nav id="nav"></nav><main id="m"></main>
+<script>
+const K='faro27',CARDS=['Progresso','Priorità','Svuota testa','Orari','Da fare','Abitudini','Acqua','Sonno','Movimento','Lettura','Come stai','Giorni senza','Obiettivi','Note'],GG=['dom','lun','mar','mer','gio','ven','sab'],AREE=['Salute','Lavoro','Soldi','Famiglia','Amici','Crescita','Svago','Casa'];
+const LOOK={Chiaro:['#e5e5ea','#ffffff','#2c2c2e','#d70015'],Scuro:['#1c1c1e','#2c2c2e','#ffffff','#ff453a'],Notte:['#0f1b2d','#1a2a44','#e8eefc','#7fd1c4'],Bosco:['#1f3529','#2c4738','#eef5e8','#d9c46a'],Cemento:['#d9dbdd','#f4f4f4','#24272b','#ff7a1a'],Mare:['#0b4f6c','#10678a','#f2fbff','#ffd166'],Prugna:['#2d1b36','#43294f','#f8ecff','#ff9fb2'],Carta:['#f7f7f2','#ffffff','#222222','#7aa2f7'],Agrume:['#fff1b8','#fffbe8','#35300f','#79b82a']};
+let S={days:{},todo:[],habits:[{n:'Camminare',d:[0,1,2,3,4,5,6]}],goals:[],quit:[],wheel:{},hide:[],col:LOOK.Chiaro,r:18,g:100,water:8,pages:10};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)))}catch(e){}
+if(['#007aff','#f2b21b'].includes(S.col[3]))S.col=[...LOOK.Chiaro];
+let tab='Oggi';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),today=()=>iso(new Date());
+const day=k=>S.days[k]||(S.days[k]={ev:[],h:{},w:0}),E=s=>String(s??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let busy=false,timer,stato=ls(K+'cfg')?'In attesa':'Non collegata';
+const store=()=>ls(K,S),save=()=>{S.ts=Date.now();store();clearTimeout(timer);timer=setTimeout(sync,2000)};
+function say(t){stato=t;const e=document.getElementById('stato');if(e)e.textContent=t}
+async function sync(){const c=ls(K+'cfg');if(!c||busy)return;busy=true;let again=false;
+try{const url='https://api.github.com/repos/'+c.u+'/lighthouse-dati/contents/dati.json',hd={Authorization:'Bearer '+c.t,Accept:'application/vnd.github+json'};
+const r=await fetch(url,{headers:hd,cache:'no-store'});if(!r.ok&&r.status!=404)throw r.status;
+const j=r.ok?await r.json():null,rem=j&&JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),x=>x.charCodeAt(0)))),base=ls(K+'base');
+if(rem&&rem.ts!==base){ls(K+'bak',S);S=Object.assign(S,rem);store();ls(K+'base',rem.ts);render()}
+else if(!rem||S.ts!==base){if(!S.ts)S.ts=Date.now();const sent=S.ts;let b='';new TextEncoder().encode(JSON.stringify(S)).forEach(x=>b+=String.fromCharCode(x));
+const p=await fetch(url,{method:'PUT',headers:hd,body:JSON.stringify({message:'sync',content:btoa(b),sha:j?.sha})});if(!p.ok)throw p.status;ls(K+'base',sent);again=S.ts!==sent}
+say('Sincronizzata alle '+new Date().toLocaleTimeString('it-IT'))}catch(e){say('Non sincronizzata ('+(e.message||'errore '+e)+'). Controlla rete, nome utente, repository e token.')}
+busy=false;if(again)sync()}
+const syncBox=()=>{const c=ls(K+'cfg')||{};return box('Sincronizzazione',`<div class="row"><input id="su" placeholder="Nome utente GitHub" value="${E(c.u)}"></div><div class="row"><input id="st" type="password" placeholder="${c.t?'Token salvato':'Token'}"></div>${B('sy:on','Collega')} ${B('sy:now','Sincronizza ora')} ${B('sy:off','Scollega')}<p id="stato">${E(stato)}</p>`)};
+const B=(a,t,on)=>`<button data-a="${a}" class="${on?'on':''}">${t}</button>`;
+const add=(a,p)=>`<div class="row"><input id="${a}" data-enter="${a}" placeholder="${p}">${B(a,'Aggiungi')}</div>`;
+const field=(k,label,type='number')=>`<div class="row"><span>${label}</span><input type="${type}" style="width:110px" data-f="${k}" value="${E(day(today())[k])}"></div>`;
+function streak(f){let n=0,d=new Date();if(!f(iso(d)))d.setDate(d.getDate()-1);while(f(iso(d))&&n<999){n++;d.setDate(d.getDate()-1)}return n}
+function score(k){const x=S.days[k];if(!x)return 0;return Object.values(x.h).filter(Boolean).length+S.todo.filter(t=>t.done==k).length+(x.w>=S.water)+!!x.sleep+!!x.pages}
+function events(k){return day(k).ev.map((e,i)=>`<div class="row"><span>${E(e)}</span>${B('delev:'+k+':'+i,'×')}</div>`).join('')}
+function card(n){const k=today(),x=day(k),hs=S.habits.map((h,i)=>[h,i]).filter(([h])=>h.d.includes(new Date().getDay()));
+const tot=hs.length+S.todo.filter(t=>!t.done||t.done==k).length+1,fatto=hs.filter(([h])=>x.h[h.n]).length+S.todo.filter(t=>t.done==k).length+(x.w>=S.water),p=Math.round(fatto/tot*100);
+return{
+'Progresso':`<div class="ring" style="--p:${p}%"><b>${p}%</b></div>`,
+'Priorità':field('top','La cosa più importante','text'),
+'Svuota testa':`<textarea id="dump" placeholder="Una cosa per riga. Con un orario va in Orari, il resto in Da fare. Puoi dettare dalla tastiera."></textarea>${B('dump','Smista')}`,
+'Orari':events(k)+add('ev','9:00 sopralluogo'),
+'Da fare':S.todo.map((t,i)=>!t.done||t.done==k?`<div class="row"><input type="checkbox" data-a="todo:${i}" ${t.done?'checked':''}><span class="${t.done?'done':''}">${E(t.n)}</span>${B('del:todo:'+i,'×')}</div>`:'').join('')+add('newtodo','Nuova attività'),
+'Abitudini':hs.map(([h,i])=>`<div class="row"><span>${E(h.n)}, serie ${streak(d=>S.days[d]?.h[h.n])}</span>${B('hab:'+i,x.h[h.n]?'Fatto':'Segna',x.h[h.n])}</div>`).join(''),
+'Acqua':`<div class="row"><span>${x.w} di ${S.water} bicchieri</span>${B('w:-1','−')}${B('w:1','+ 1')}</div>`,
+'Sonno':field('sleep','Ore dormite'),
+'Movimento':field('move','Minuti di attività'),
+'Lettura':field('pages','Pagine (obiettivo '+S.pages+')'),
+'Come stai':['mood:Umore','en:Energia'].map(s=>{const[a,l]=s.split(':');return`<div class="row"><span>${l}</span>${[1,2,3,4,5].map(v=>B('v:'+a+':'+v,v,x[a]==v)).join('')}</div>`}).join(''),
+'Giorni senza':S.quit.map((q,i)=>`<div class="row"><span>${E(q.n)}: ${Math.round((new Date(k)-new Date(q.s))/864e5)} giorni</span>${B('reset:'+i,'Ricomincia')}${B('del:quit:'+i,'×')}</div>`).join('')+add('newquit','Smetto di…'),
+'Obiettivi':goals(),
+'Note':`<textarea data-f="note">${E(x.note)}</textarea>`}[n]}
+function goals(){return S.goals.map((g,i)=>`<div class="row"><span><b>${E(g.n)}</b> ${g.s.filter(s=>s.ok).length}/${g.s.length}</span>${B('del:goals:'+i,'×')}</div>`+g.s.map((s,j)=>`<div class="row"><input type="checkbox" data-a="step:${i}:${j}" ${s.ok?'checked':''}><span class="${s.ok?'done':''}">${E(s.n)}</span></div>`).join('')+`<div class="row"><input id="st${i}" data-enter="newstep:${i}" placeholder="Nuovo passo">${B('newstep:'+i,'Aggiungi')}</div>`).join('')+add('newgoal','Nuovo obiettivo 2027')}
+const box=(t,h,w)=>`<section ${w?'style="grid-column:1/-1"':''}><h2>${t}</h2>${h}</section>`;
+function render(){const st=document.documentElement.style;['bg','c','t','a'].forEach((v,i)=>st.setProperty('--'+v,S.col[i]));st.setProperty('--r',S.r+'px');const n=parseInt(S.col[3].slice(1),16);st.setProperty('--on',(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150?'#000':'#fff');st.setProperty('--g',S.g/100);
+nav.innerHTML='<h1>Lighthouse</h1>'+['Oggi','Settimana','Anno','Obiettivi','Io'].map(t=>B('tab:'+t,t,t==tab)).join('');
+let h='';
+if(tab=='Oggi')h=CARDS.filter(c=>!S.hide.includes(c)).map(c=>box(c,card(c))).join('');
+if(tab=='Settimana'){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);h=box('Scrivi come parli',add('nl','Dentista mar 16:00'),1);for(let i=0;i<7;i++){const k=iso(d);h+=box(GG[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1),events(k)||'Libero');d.setDate(d.getDate()+1)}}
+if(tab=='Anno'){let q='';for(let d=new Date(2027,0,1);d.getFullYear()==2027;d.setDate(d.getDate()+1)){const k=iso(d),s=score(k);q+=`<i title="${k}" ${s?`style="background:color-mix(in srgb,var(--a) ${Math.min(100,25+s*15)}%,transparent)"`:''}></i>`}
+h=box('Il 2027 giorno per giorno',`<div class="year">${q}</div>`,1)+box('Ruota della vita',AREE.map(a=>`<div class="row"><span>${a}</span><input type="range" min="0" max="10" data-w="${a}" value="${S.wheel[a]??5}"><b>${S.wheel[a]??5}</b></div>`).join('')+`<p>Parti da: ${AREE.reduce((m,a)=>(S.wheel[a]??5)<(S.wheel[m]??5)?a:m)}</p>`,1)}
+if(tab=='Obiettivi')h=box('Obiettivi 2027',goals(),1);
+if(tab=='Io')h=box('Aspetto',Object.keys(LOOK).map(n=>B('look:'+n,n)).join(' ')+['Sfondo','Schede','Testo','Accento'].map((l,i)=>`<div class="row"><span>${l}</span><input type="color" data-col="${i}" value="${S.col[i]}"></div>`).join('')+[['r','Angoli',0,30],['g','Opacità schede',30,100]].map(([k,l,a,b])=>`<div class="row"><span>${l}</span><input type="range" min="${a}" max="${b}" data-s="${k}" value="${S[k]}"></div>`).join(''))
++box('Traguardi',[['water','Bicchieri al giorno'],['pages','Pagine al giorno']].map(([k,l])=>`<div class="row"><span>${l}</span><input type="number" data-s="${k}" value="${S[k]}"></div>`).join(''))
++box('Le tue abitudini',S.habits.map((h,i)=>`<div class="row"><span>${E(h.n)}</span>${B('del:habits:'+i,'×')}</div><div class="row">${GG.map((g,j)=>B('hd:'+i+':'+j,g,h.d.includes(j))).join('')}</div>`).join('')+add('newhab','Nuova abitudine'))
++box('Schede di Oggi',CARDS.map(c=>B('card:'+c,c,!S.hide.includes(c))).join(' '))
++box('Configura con Claude',`<p>1. Copia questo testo in una chat con Claude.</p><textarea readonly>Intervistami sul mio 2027, una domanda alla volta. Poi dammi solo un JSON così: {"habits":[{"n":"nome","d":[0,1,2,3,4,5,6]}],"goals":[{"n":"obiettivo","s":[{"n":"passo"}]}],"quit":[{"n":"cosa","s":"AAAA-MM-GG"}],"water":8,"pages":10} (d: 0 = domenica)</textarea><p>2. Incolla qui il codice.</p><textarea id="code"></textarea>${B('imp','Applica')} <span id="msg"></span>`);
+m.innerHTML='<div class="grid">'+(tab=='Io'?syncBox():'')+h+'</div>'}
+function addEv(t){let d=new Date();const r=t.match(/(?:^|\s)(dom|lun|mar|mer|gio|ven|sab)[a-zì]*(?=\s|$)/i);if(r){d.setDate(d.getDate()+(GG.indexOf(r[1].toLowerCase())-d.getDay()+7)%7);t=t.replace(r[0],'')}if(/\bdomani\b/i.test(t)){d.setDate(d.getDate()+1);t=t.replace(/\bdomani\b/i,'')}const e=day(iso(d)).ev,o=t.match(/\d{1,2}[:.]\d\d/);e.push(o?o[0].padStart(5,'0').replace('.',':')+' '+t.replace(o[0],'').trim():t.trim());e.sort()}
+function act(a){const[c,i,j]=a.split(':'),x=day(today()),v=id=>document.getElementById(id)?.value.trim();
+if(c=='sy'){if(i=='on'){const u=v('su'),t=v('st')||ls(K+'cfg')?.t;if(!u||!t)return say('Inserisci nome utente e token.');ls(K+'cfg',{u,t});ls(K+'base',null);say('Collegamento…');sync()}else if(i=='now')sync();else{ls(K+'cfg',null);say('Non collegata')}return}
+if(c=='tab'){tab=i;render();return}
+if(c=='tab');else if(c=='todo')S.todo[i].done=S.todo[i].done?0:today();else if(c=='del')S[i].splice(j,1);else if(c=='delev')day(i).ev.splice(j,1);
+else if(c=='hab'){const n=S.habits[i].n;x.h[n]=!x.h[n]}else if(c=='w')x.w=Math.max(0,x.w+ +i);else if(c=='v')x[i]=j;else if(c=='reset')S.quit[i].s=today();else if(c=='step')S.goals[i].s[j].ok=!S.goals[i].s[j].ok;
+else if(c=='look')S.col=[...LOOK[i]];else if(c=='card')S.hide=S.hide.includes(i)?S.hide.filter(n=>n!=i):[...S.hide,i];
+else if(c=='hd'){const d=S.habits[i].d,n=+j;S.habits[i].d=d.includes(n)?d.filter(y=>y!=n):[...d,n]}
+else if(c=='newstep'){const t=v('st'+i);if(t)S.goals[i].s.push({n:t})}
+else if(c=='dump')(v('dump')||'').split('\n').filter(Boolean).forEach(t=>/\d{1,2}[:.]\d\d/.test(t)?addEv(t):S.todo.push({n:t}));
+else if(c=='imp'){try{const o=JSON.parse(v('code').replace(/```(json)?/g,''));if([o.habits,o.goals,o.quit].some(l=>l&&!Array.isArray(l))||o.habits?.some(h=>!Array.isArray(h.d))||o.goals?.some(g=>!Array.isArray(g.s)))throw 0;['habits','goals','quit','water','pages'].forEach(k=>{if(o[k]!=null)S[k]=o[k]})}catch(e){msg.textContent='Codice non valido: incolla tutto il JSON.';return}}
+else{const t=v(c);if(!t)return;if(c=='ev'||c=='nl')addEv(t);if(c=='newtodo')S.todo.push({n:t});if(c=='newquit')S.quit.push({n:t,s:today()});if(c=='newgoal')S.goals.push({n:t,s:[]});if(c=='newhab')S.habits.push({n:t,d:[0,1,2,3,4,5,6]})}
+save();render()}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)act(a.dataset.a)});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset.enter)act(e.target.dataset.enter)});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.f)day(today())[d.f]=t.value;else if(d.w)S.wheel[d.w]=+t.value;else if(d.col)S.col=S.col.map((c,i)=>i==d.col?t.value:c);else if(d.s)S[d.s]=+t.value;else return;save();if(!d.f)render()});
+render();sync();
+const idle=()=>!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&sync();
+document.addEventListener('visibilitychange',()=>document.hidden?sync():idle());setInterval(idle,30000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
